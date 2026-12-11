@@ -88,7 +88,7 @@ def validate_path(name: str) -> None:
         raise ValueError(f"Environment file is tracked: {name}")
     if path.name == "mcp.json" or path.suffix in {".sqlite3", ".sqlite", ".db", ".log"}:
         raise ValueError(f"Private configuration or runtime file is tracked: {name}")
-    if name.startswith(("backend/data/", "backend/static/", "backend/lean/")):
+    if name.startswith(("backend/data/", "backend/static/", "backend/lean/", "frontend/test/artifacts/")):
         raise ValueError(f"Local runtime data is tracked: {name}")
     if name.startswith("output/"):
         raise ValueError(f"Unexpected output artifact is tracked: {name}")

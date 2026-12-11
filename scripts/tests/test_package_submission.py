@@ -97,6 +97,15 @@ class SubmissionArchiveTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "runtime file|runtime data"):
             self.package()
 
+    def test_tracked_browser_capture_is_rejected(self):
+        path = "frontend/test/artifacts/preview.png"
+        self.write(path, "browser capture fixture")
+        self.run_git("add", path)
+        self.run_git("commit", "-qm", "Accidentally track browser capture")
+        with self.assertRaisesRegex(ValueError, "Local runtime data"):
+            self.package()
+        self.assertFalse(self.output.exists())
+
     def test_source_symlink_is_rejected(self):
         (self.root / "backend/leak").symlink_to(self.root / "backend/.env")
         self.run_git("add", "backend/leak")
