@@ -225,11 +225,14 @@ class ExecSessionStore:
         for session in sessions:
             if session.running:
                 _kill_group(session.proc)
-        for session in sessions:
-            tasks = [t for t in (session.reader, session.reaper) if t is not None]
-            for task in tasks:
-                task.cancel()
-            await asyncio.gather(*tasks, return_exceptions=True)
+            # Process exposes no public close method for its output pipes. Close
+            # the transport before waiting: a descendant can inherit stdout
+            # after its leader exits, or the output reader can be cancelled.
+            session.proc._transport.close()
+        await asyncio.gather(*(session.proc.wait() for session in sessions))
+        tasks = [task for session in sessions for task in (session.reader, session.reaper)
+                 if task is not None]
+        await asyncio.gather(*tasks, return_exceptions=True)
 
 
 class BashPollTool(Tool):

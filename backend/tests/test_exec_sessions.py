@@ -1,6 +1,9 @@
 """Background bash sessions (Codex unified_exec semantics)."""
 
 import asyncio
+import os
+import signal
+import sys
 
 import pytest
 
@@ -65,6 +68,47 @@ async def test_sessions_are_per_conversation_and_bounded(tmp_path, shell):
     for _ in range(MAX_SESSIONS + 2):
         await shell(a, {"command": "true", "background": True, "yield_seconds": 0.25})
     assert len([s for s in shell.sessions._sessions.values() if s.conversation_id == "a"]) <= MAX_SESSIONS
+
+
+@pytest.mark.asyncio
+async def test_shutdown_reaps_child_when_reader_stops_draining(tmp_path, shell):
+    ctx = make_ctx(tmp_path)
+    argv = [sys.executable, "-c", "import sys; sys.stdin.readline(); sys.stdout.buffer.write(b'x' * 1_000_000)"]
+    result = await shell.sessions.start(ctx, argv, {}, "writer", yield_seconds=0.25)
+    job = shell.sessions.get(ctx.conversation_id, result.meta["session_id"])
+    job.reader.cancel()
+    job.proc.stdin.write(b"start\n")
+    await job.proc.stdin.drain()
+    async with asyncio.timeout(3):
+        while not job.proc.stdout._paused:
+            await asyncio.sleep(0.01)
+    await asyncio.wait_for(shell.sessions.shutdown(), timeout=3)
+    assert job.proc.returncode is not None and job.proc.stdin.is_closing()
+    assert job.reaper.done() and not job.reaper.cancelled()
+
+
+@pytest.mark.asyncio
+async def test_shutdown_closes_pipes_inherited_from_exited_leader(tmp_path, shell):
+    ctx = make_ctx(tmp_path)
+    argv = ["/bin/sh", "-c", "sleep 30 & echo $! > child.pid; read release"]
+    result = await shell.sessions.start(ctx, argv, {}, "launcher", yield_seconds=0.25)
+    job = shell.sessions.get(ctx.conversation_id, result.meta["session_id"])
+    pid = int((ctx.workspace.root / "child.pid").read_text())
+    try:
+        job.proc.stdin.write(b"exit\n")
+        await job.proc.stdin.drain()
+        async with asyncio.timeout(3):
+            while job.proc.returncode is None:
+                await asyncio.sleep(0.01)
+        assert not job.reader.done()
+        await asyncio.wait_for(shell.sessions.shutdown(), timeout=3)
+        assert job.reader.done() and not job.reader.cancelled()
+        assert job.proc.stdin.is_closing()
+    finally:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
 
 
 @pytest.mark.asyncio
