@@ -131,6 +131,7 @@ def test_compiler_only_emits_complete_valid_nodes(rig):
     assert preview.data["surface"]["actions"] == []
     assert compiler.feed("render_ui", "call", complete) is None
     assert compiler.feed("create_ui_app", "app", complete) is None
+    assert compiler.feed("render_ui", "unfinished", json.dumps(native(nodes=None))) is None
     changed = complete + '{"id":"two","type":"equation","props":{"latex":"x^2"}}'
     assert compiler.feed("render_ui", "call", changed).type == "ui_patch"
     assert complete_fields('{"id":"x", "nodes":[{"id":') == {"id": "x", "nodes": []}
@@ -256,6 +257,14 @@ def test_revision_state_validation_and_immutable_history(rig):
     assert rig.service.store.get(rig.cid, "taylor")["revision"] == 2
 
 
+def test_partial_state_update_respects_combined_size_limit(rig):
+    rig.service.commit(rig.ctx, native(state={"degree": 2, "a": "", "b": ""}))
+    first = rig.service.store.patch_state(rig.cid, "taylor", 1, {"a": "a" * 35_000})
+    with pytest.raises(ValueError, match="state exceeds"):
+        rig.service.store.patch_state(rig.cid, "taylor", first["revision"], {"b": "b" * 35_000})
+    assert rig.service.store.get(rig.cid, "taylor") == first
+
+
 def test_handler_schema_and_action_scope(rig):
     for schema in ({"type": "object", "$ref": "https://example.com/schema"}, {"type": "array"}):
         with pytest.raises(ValueError):
@@ -321,6 +330,24 @@ async def test_action_node_updates_keep_validation_and_complete_replacements(rig
         assert [node["id"] for node in saved["nodes"]] == [node["id"] for node in nodes]
     else:
         assert events[-1]["type"] == "ui_error" and saved == result
+
+
+@pytest.mark.asyncio
+async def test_recomputed_layout_persists_control_defaults_and_rejects_invalid_inputs(rig):
+    surface = rig.service.commit(rig.ctx, native(actions=[register(rig)], recompute_action_id="recompute"))
+    request = {"action_id": "recompute", "revision": surface["revision"], "values": {"degree": 4}, "idempotency_key": "layout"}
+    toggle = {"id": "labels", "type": "toggle", "props": {"stateKey": "labels", "label": "Show labels", "value": True}}
+    output = {"id": "output", "type": "markdown", "props": {"text": {"$state": "labels"}}}
+    rig.service.python = FakePython(change={"nodes": [*surface["nodes"], toggle, output]})
+    events = [event.to_dict() async for event in rig.service.actions(rig.service.prepare_action(rig.cid, "taylor", request))]
+    saved = events[-2]["surface"]
+    assert saved["state"] == saved["computed_state"] == {"degree": 4, "labels": True}
+    # Fractional degrees fit the slider's range but not the registered integer input schema.
+    rig.service.python = FakePython(change={"state": {"degree": 1.5}})
+    request.update(revision=saved["revision"], idempotency_key="bad-state")
+    events = [event.to_dict() async for event in rig.service.actions(rig.service.prepare_action(rig.cid, "taylor", request))]
+    assert events[-1]["type"] == "ui_error"
+    assert rig.service.store.get(rig.cid, "taylor") == saved
 
 
 @pytest.mark.asyncio
@@ -514,6 +541,16 @@ def test_select_state_uses_renderer_option_identity(rig):
     assert committed["state"]["choice"] == "One"
     with pytest.raises(ValueError):
         rig.service.store.patch_state(rig.cid, "taylor", 1, {"choice": True})
+
+    # Browsers serialize 1.0 as 1, including inside an option's JSON value.
+    shape = {"vector": [1.0, False]}
+    surface["nodes"][0]["props"]["options"] = [{"label": "Vector", "value": shape}]
+    surface["state"]["choice"] = shape
+    second = rig.service.commit(rig.ctx, surface)
+    changed = rig.service.store.patch_state(rig.cid, "taylor", second["revision"], {"choice": {"vector": [1, False]}})
+    assert changed["revision"] == second["revision"] + 1
+    with pytest.raises(ValueError):
+        rig.service.store.patch_state(rig.cid, "taylor", changed["revision"], {"choice": {"vector": [True, False]}})
 
 
 @pytest.mark.asyncio

@@ -11,6 +11,7 @@ import math
 import re
 from typing import Annotated, Literal
 
+from jsonschema import Draft202012Validator
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 
 UI_VERSION = 1
@@ -164,8 +165,8 @@ def walk_nodes(nodes):
 def validate_state(surface: dict, values: dict) -> dict:
     """Validate only declared state keys, including native control domains."""
     validate_json_keys(values)
-    json.dumps(values, allow_nan=False)
-    if len(json.dumps(values).encode()) > 65536:
+    merged = {**surface.get("state", {}), **values}
+    if len(json.dumps(merged, allow_nan=False).encode()) > 65536:
         raise ValueError("UI state exceeds 64 KiB")
     controls = {n["props"]["stateKey"]: n for n in walk_nodes(surface.get("nodes", []))
                 if n["type"] in {"slider", "number", "select", "toggle"}}
@@ -186,8 +187,7 @@ def validate_state(surface: dict, values: dict) -> dict:
             raise ValueError(f"{key} must be boolean")
         elif node["type"] == "select":
             allowed = [(o.get("value") if o.get("value") is not None else o.get("label")) if isinstance(o, dict) else o for o in props["options"]]
-            # Match the renderer's JSON identity, not Python's True == 1.
-            encoded = json.dumps(value, sort_keys=True, allow_nan=False)
-            if not any(encoded == json.dumps(option, sort_keys=True, allow_nan=False) for option in allowed):
+            # A JSON number keeps its identity after a browser round trip (1.0 -> 1).
+            if not Draft202012Validator({"enum": allowed}).is_valid(value):
                 raise ValueError(f"{key} is not an available option")
-    return {**surface.get("state", {}), **values}
+    return merged

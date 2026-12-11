@@ -116,6 +116,23 @@ def validate_control_connections(surface: dict):
                          "Bind a displayed result or table filter to the control, or register a calculation using its stateKey.")
 
 
+def finalize_surface_state(surface: dict):
+    """Record and validate the state used to produce this revision's output."""
+    for node in walk_nodes(surface["nodes"]):
+        if node["type"] in {"slider", "number", "select", "toggle"}:
+            props = node["props"]
+            key = props["stateKey"]
+            if key not in surface["state"]:
+                if "value" not in props:
+                    raise ValueError(f"Control {key} requires an initial value in state or props.value")
+                surface["state"][key] = props["value"]
+    surface["state"] = validate_state(surface, surface["state"])
+    if action_id := surface.get("recompute_action_id"):
+        schema = next(action["input_schema"] for action in surface["actions"] if action["id"] == action_id)
+        validate_inputs(schema, {key: surface["state"][key] for key in schema.get("properties", {}) if key in surface["state"]})
+    surface["computed_state"] = dict(surface["state"])
+
+
 @dataclass
 class ActionLease:
     cid: str
@@ -171,13 +188,6 @@ class UIService:
                     if saved is None:
                         raise ValueError(f"Register action {action_id} before rendering its button")
                     declared[action_id] = saved[0]
-            elif node["type"] in {"slider", "number", "select", "toggle"}:
-                props = node["props"]
-                key = props["stateKey"]
-                if key not in data["state"]:
-                    if "value" not in props:
-                        raise ValueError(f"Control {key} requires an initial value in state or props.value")
-                    data["state"][key] = props["value"]
         # The tool/model cannot forge an action definition or choose old code.
         resolved = []
         for action_id in declared:
@@ -188,11 +198,7 @@ class UIService:
         data["actions"] = resolved
         if data["kind"] == "native":
             validate_control_connections(data)
-        data["state"] = validate_state(data, data["state"])
-        if action_id := data.get("recompute_action_id"):
-            schema = next(action["input_schema"] for action in resolved if action["id"] == action_id)
-            validate_inputs(schema, {key: data["state"][key] for key in schema.get("properties", {}) if key in data["state"]})
-        data["computed_state"] = dict(data["state"])
+        finalize_surface_state(data)
         return self.store.commit(ctx.conversation_id, data, message_id=ctx.state.get("ui_message_id"))
 
     async def save_state(self, cid: str, sid: str, revision: int, state: dict) -> dict:
@@ -292,17 +298,16 @@ class UIService:
                     dest.unlink(missing_ok=True)
                 if not isinstance(change, dict) or set(change) - {"nodes", "state", "fallback", "title"}:
                     raise ValueError("compute(values) must return only nodes, state, fallback, and/or title")
-                candidate = {**lease.surface, **change}
+                candidate = {**lease.surface, **change, "computed_state": None}
                 if lease.surface.get("recompute_action_id") and "nodes" in change:
                     candidate["nodes"] = recompute_nodes(lease.surface["nodes"], change["nodes"])
                 parameter_state = {k: v for k, v in lease.request["values"].items() if k in lease.surface["state"]}
                 if not isinstance(change.get("state", {}), dict):
                     raise ValueError("Computed state must be an object.")
                 candidate["state"] = {**lease.surface["state"], **parameter_state, **change.get("state", {})}
-                candidate["computed_state"] = dict(candidate["state"])
                 # Revalidate IDs/props/actions and reject late results by revision.
                 surface = UISurface.model_validate(candidate).model_dump(mode="json", exclude_none=True)
-                validate_state(surface, surface["state"])
+                finalize_surface_state(surface)
                 if surface.get("recompute_action_id"):
                     validate_control_connections(surface)
                 for node in walk_nodes(surface["nodes"]):

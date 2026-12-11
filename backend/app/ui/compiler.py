@@ -87,8 +87,11 @@ class UIStreamCompiler:
         fields = complete_fields(raw)
         if not all(isinstance(fields.get(k), str) and fields[k] for k in ("id", "title", "fallback")):
             return None
+        items = fields.get("nodes")
+        if not isinstance(items, list):
+            return None
         nodes = []
-        for item in fields.get("nodes", []):
+        for item in items:
             try:
                 nodes.append(UINode.model_validate(item).model_dump(mode="json"))
             except ValidationError:
