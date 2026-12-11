@@ -13807,9 +13807,9 @@
     {
       "path": "frontend/src/MatOptApp.tsx",
       "mode": "host-adapter",
-      "expected_sha256": "32585ff08656930599d7ff17b205f669abbdffb32f490f290f3d728e34e6ff0a",
+      "expected_sha256": "f1e4cc40573e3ce4e176b08080ad0f2333b368f0f8b1af0864d5c408945b67d0",
       "sources": [],
-      "notes": "MatOpt-owned workspace orchestrator with editable task starters, conversation-scoped quote requests, persistent results/files/activity panes, and the configured model and Ultrafast control. Composes licensed ZCode primitives; not a verbatim upstream application. Voice tutor: avatar panel, reply-language picker, spoken replies and hands-free conversation. Folio mark on the welcome screen and a Fonts settings dialog. Mat/Opt composer switch, Settings dialog, Agents and Jobs inspector tabs, approval cards and Changes pane. Subscribes to voice preferences by selector, memoizes turn projections, moves run speech to useRunSpeech, and adds the hold-to-talk setting. Wires the default-on Ultrafast demo preset through model selection and chat requests; removes the manual reasoning callback from the model picker."
+      "notes": "MatOpt-owned workspace orchestrator with editable task starters, conversation-scoped quote requests, persistent results/files/activity panes, and the configured model and Ultrafast control. Composes licensed ZCode primitives; not a verbatim upstream application. Voice tutor: avatar panel, reply-language picker, spoken replies and hands-free conversation. Folio mark on the welcome screen and a Fonts settings dialog. Mat/Opt composer switch, Settings dialog, Agents and Jobs inspector tabs, approval cards and Changes pane. Subscribes to voice preferences by selector, memoizes turn projections, moves run speech to useRunSpeech, and adds the hold-to-talk setting. Wires the default-on Ultrafast demo preset through model selection and chat requests; removes the manual reasoning callback from the model picker. Coordinates expanded previews with workspace, activity and conversation navigation, and provides a persistent sidebar toggle."
     },
     {
       "path": "frontend/src/components/ChartRenderer.css",
@@ -16277,7 +16277,7 @@
     {
       "path": "frontend/src/zcode/styles.css",
       "mode": "whole-file-adapted",
-      "expected_sha256": "2cd2d37336ec4f0cc60973338bca948f215b2dee4c32797f5f3caa65d2bf3489",
+      "expected_sha256": "44eef70e83d5b9f870b744449e45bad5efa39ba4dae7e2a42030a58fafe9d4c4",
       "sources": [
         {
           "path": "packages/ui/src/styles.css",
@@ -16291,7 +16291,7 @@
           "local": "@source \"../../node_modules/streamdown/dist/*.js\";\n@source \"../**/*.{ts,tsx}\"; /* 显式扫描 streamdown 的运行时类名 */\n"
         }
       ],
-      "notes": "Whole pinned stylesheet adapted for Streamdown/MatOpt source scanning and accessible focus styles; global focus-outline suppression is removed. MatOpt theme tokens live separately in matopt.css. Drops the xterm stylesheet import because MatOpt renders no terminal."
+      "notes": "Whole pinned stylesheet adapted for Streamdown/MatOpt source scanning and accessible focus styles; global focus-outline suppression is removed. MatOpt theme tokens live separately in matopt.css. Drops the xterm stylesheet import because MatOpt renders no terminal. Uses a 16px default interface font size."
     },
     {
       "path": "frontend/src/zcode/useTheme.ts",
