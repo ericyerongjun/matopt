@@ -29,3 +29,10 @@ output
 # Never ship installed deps or build output; the image builds them itself.
 **/node_modules
 **/dist
+
+# Local configuration and credentials stay out of image build contexts.
+**/.env
+**/.env.*
+**/*.env
+**/mcp.json
+frontend/test/artifacts

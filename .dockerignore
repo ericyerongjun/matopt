@@ -6,9 +6,13 @@
 **/.pytest_cache
 **/.mypy_cache
 frontend
-backend/.env
-backend/.env.*
 backend/data
 backend/tests
 **/*.pyc
 output
+
+# Local configuration and credentials stay out of image build contexts.
+**/.env
+**/.env.*
+**/*.env
+**/mcp.json
