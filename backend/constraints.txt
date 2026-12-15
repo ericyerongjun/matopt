@@ -140,7 +140,7 @@ pure_eval==0.2.4
 py-key-value-aio==0.4.6
 pycparser==3.11
 pydantic==2.14.1
-pydantic_core==2.50.1
+pydantic_core==2.50.5
 pydantic-settings==2.16.1
 Pygments==2.21.0
 PyJWT==2.15.1
