@@ -19,7 +19,7 @@
         "@fontsource/carlito": "^5.3.0",
         "@fontsource/ibm-plex-mono": "^5.3.0",
         "@pierre/diffs": "^1.1.22",
-        "@pixiv/three-vrm": "^3.5.5",
+        "@pixiv/three-vrm": "^3.6.1",
         "@streamdown/cjk": "^1.0.3",
         "@streamdown/code": "^1.1.1",
         "@streamdown/math": "^1.0.2",
