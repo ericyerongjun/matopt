@@ -184,23 +184,3 @@ and SHA-256 checksum for integrity checking.
 
 No repository access or Git installation is needed. Supply your own model API
 key as described above; credentials, chats and runtime data are not included.
-
-## License and authorship
-
-MatOpt's original application author is **Rongjun (Eric) Ye**. This distribution
-licenses the original material he owns for **COMP4431 assessment only**, under
-[LICENSE](LICENSE). Assessment, demonstration, marking, moderation and required
-record retention are permitted. Commercial use, public redistribution, general
-teaching reuse and use in another research or software project require separate
-written permission. Attribution alone is not permission; receiving or grading
-this submission does not transfer ownership. Contact: https://github.com/ericyerongjun.
-MatOpt remains under development.
-
-Third-party components and other contributors' work retain their own terms;
-see [NOTICE](NOTICE), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and
-[the license directory](LICENSES/README.md). Their license texts do not grant
-permission to reuse all of MatOpt. Valid rights independently granted under an
-earlier license remain intact. The current academic terms are source-available,
-not an open-source license. Keep author credits and do not claim another person's
-work as your own. [CITATION.cff](CITATION.cff) supplies citation metadata, not
-additional reuse permission.
