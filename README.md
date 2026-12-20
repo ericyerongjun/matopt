@@ -8,14 +8,6 @@ computation, document reading, interactive visualizations and a speaking 3D tuto
 web interface and isolated visualization runtime together. No host Python or
 Node.js installation is required.
 
-## Course information
-
-**COMP4431 Artificial Intelligence 2026/27 — Thursday class**
-
-The project lead developed the MatOpt application and integration code and will
-handle technical Q&A. Third-party components and earlier AMA-CMFAI data-agent
-contributions retain their credits in [NOTICE](NOTICE) and
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Run with Docker
 
